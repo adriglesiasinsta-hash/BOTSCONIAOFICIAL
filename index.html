@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Botsconia — Estimador de Impacto para tu Restaurante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0A0A0F;
+    --surface: #111118;
+    --surface2: #16161F;
+    --border: rgba(255,255,255,0.07);
+    --border-active: rgba(255,200,80,0.5);
+    --gold: #F5C842;
+    --gold-dim: rgba(245,200,66,0.15);
+    --gold-glow: rgba(245,200,66,0.08);
+    --white: #F4F4F0;
+    --muted: rgba(244,244,240,0.45);
+    --muted2: rgba(244,244,240,0.25);
+    --red: #FF5C5C;
+    --green: #5CFFA0;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --sans: 'DM Sans', system-ui, sans-serif;
+    --radius: 16px;
+    --transition: 0.25s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── NOISE TEXTURE ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0;
+  }
+
+  /* ── GLOW ORBS ── */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(120px);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.18;
+  }
+  .orb-1 { width: 600px; height: 600px; background: #F5C842; top: -200px; right: -100px; }
+  .orb-2 { width: 500px; height: 500px; background: #3B6BF5; bottom: -150px; left: -100px; }
+
+  /* ── LAYOUT ── */
+  .wrap { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 32px 0 0;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .logo-mark {
+    width: 32px; height: 32px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .logo-mark svg { width: 18px; height: 18px; }
+  .logo-text { font-family: var(--serif); font-size: 1.1rem; letter-spacing: 0.05em; color: var(--white); }
+
+  /* ── HERO ── */
+  .hero { padding: 72px 0 56px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--gold-dim);
+    border: 1px solid rgba(245,200,66,0.3);
+    border-radius: 100px;
+    padding: 6px 14px;
+    font-size: 0.75rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 28px;
+  }
+  .hero-badge span { width: 6px; height: 6px; background: var(--gold); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 6vw, 3.6rem);
+    line-height: 1.1;
+    color: var(--white);
+    margin-bottom: 20px;
+  }
+  h1 em { font-style: italic; color: var(--gold); }
+
+  .hero-sub {
+    font-size: 1.05rem; font-weight: 300; color: var(--muted);
+    line-height: 1.65; max-width: 560px;
+  }
+
+  /* ── FORM CONTAINER ── */
+  #form-section { padding-bottom: 80px; }
+
+  .step {
+    display: none;
+    animation: fadeIn 0.4s ease forwards;
+  }
+  .step.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  /* ── PROGRESS ── */
+  .progress-bar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 48px;
+  }
+  .progress-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--border);
+    border: 1px solid rgba(255,255,255,0.1);
+    transition: all var(--transition);
+    cursor: default;
+  }
+  .progress-dot.done { background: var(--gold); border-color: var(--gold); }
+  .progress-dot.current { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 0 4px rgba(245,200,66,0.2); transform: scale(1.2); }
+  .progress-line { flex: 1; height: 1px; background: var(--border); }
+  .progress-line.done { background: var(--gold); opacity: 0.4; }
+  .step-counter { font-size: 0.75rem; color: var(--muted); margin-left: auto; letter-spacing: 0.05em; }
+
+  /* ── QUESTION ── */
+  .q-label {
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 12px;
+  }
+  .q-title {
+    font-family: var(--serif);
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    line-height: 1.2; margin-bottom: 8px;
+  }
+  .q-sub { font-size: 0.9rem; color: var(--muted); margin-bottom: 36px; line-height: 1.5; }
+
+  /* ── OPTIONS GRID ── */
+  .options { display: grid; gap: 12px; margin-bottom: 40px; }
+  .options.cols-2 { grid-template-columns: 1fr 1fr; }
+  .options.cols-3 { grid-template-columns: repeat(3, 1fr); }
+
+  @media (max-width: 560px) {
+    .options.cols-2, .options.cols-3 { grid-template-columns: 1fr; }
+  }
+
+  .opt {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    cursor: pointer;
+    transition: all var(--transition);
+    text-align: left;
+    user-select: none;
+  }
+  .opt:hover {
+    border-color: rgba(245,200,66,0.35);
+    background: var(--surface2);
+    transform: translateY(-2px);
+  }
+  .opt.selected {
+    border-color: var(--gold);
+    background: var(--gold-dim);
+    box-shadow: 0 0 0 1px var(--gold), 0 8px 32px var(--gold-glow);
+  }
+  .opt-icon { font-size: 1.5rem; margin-bottom: 10px; display: block; }
+  .opt-title { font-size: 0.95rem; font-weight: 600; color: var(--white); margin-bottom: 4px; }
+  .opt-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+  .opt-check {
+    position: absolute; top: 14px; right: 14px;
+    width: 20px; height: 20px; border-radius: 50%;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    display: flex; align-items: center; justify-content: center;
+    transition: all var(--transition);
+    font-size: 0.65rem; color: var(--bg);
+  }
+  .opt.selected .opt-check { background: var(--gold); border-color: var(--gold); }
+  .opt.selected .opt-check::after { content: '✓'; }
+
+  /* ── SLIDER ── */
+  .slider-wrap { margin-bottom: 40px; }
+  .slider-display {
+    font-family: var(--serif); font-size: 3.5rem; color: var(--gold);
+    margin-bottom: 8px; line-height: 1;
+  }
+  .slider-display span { font-size: 1.2rem; color: var(--muted); font-family: var(--sans); margin-left: 6px; }
+  .slider-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 24px; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    width: 100%; height: 4px;
+    background: linear-gradient(to right, var(--gold) 0%, var(--gold) var(--pct, 30%), rgba(255,255,255,0.1) var(--pct, 30%));
+    border-radius: 2px; outline: none; cursor: pointer;
+    margin-bottom: 12px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 22px; height: 22px;
+    background: var(--gold);
+    border-radius: 50%;
+    box-shadow: 0 0 0 4px var(--gold-dim), 0 4px 12px rgba(245,200,66,0.4);
+    transition: box-shadow var(--transition);
+  }
+  input[type=range]::-webkit-slider-thumb:hover {
+    box-shadow: 0 0 0 8px var(--gold-dim), 0 4px 16px rgba(245,200,66,0.5);
+  }
+  .slider-ticks { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted2); padding: 0 2px; }
+
+  /* ── TOGGLE ── */
+  .toggles { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 40px; }
+  .toggle-btn {
+    padding: 10px 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    color: var(--muted);
+    font-size: 0.85rem; font-weight: 500;
+    cursor: pointer; transition: all var(--transition);
+  }
+  .toggle-btn:hover { border-color: rgba(245,200,66,0.3); color: var(--white); }
+  .toggle-btn.selected {
+    background: var(--gold-dim); border-color: var(--gold); color: var(--gold);
+  }
+
+  /* ── BUTTONS ── */
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gold);
+    color: var(--bg);
+    border: none; border-radius: 12px;
+    padding: 16px 32px;
+    font-size: 0.95rem; font-weight: 600; letter-spacing: 0.02em;
+    cursor: pointer; transition: all var(--transition);
+    font-family: var(--sans);
+  }
+  .btn-primary:hover { background: #ffd44d; transform: translateY(-2px); box-shadow: 0 12px 32px rgba(245,200,66,0.25); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary svg { width: 16px; height: 16px; }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 0.85rem; cursor: pointer; transition: all var(--transition);
+    font-family: var(--sans);
+  }
+  .btn-ghost:hover { color: var(--white); border-color: rgba(255,255,255,0.2); }
+
+  .btn-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+
+  /* ── RESULTS ── */
+  #result-section { display: none; padding-bottom: 100px; }
+  #result-section.visible { display: block; animation: fadeIn 0.5s ease forwards; }
+
+  .result-header { padding: 48px 0 0; margin-bottom: 40px; }
+  .result-header h2 { font-family: var(--serif); font-size: clamp(2rem, 5vw, 3rem); margin-bottom: 12px; }
+  .result-header p { color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media(max-width: 520px){ .kpi-grid { grid-template-columns: 1fr; } }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    position: relative; overflow: hidden;
+  }
+  .kpi-card.highlight { border-color: rgba(245,200,66,0.4); background: var(--gold-dim); }
+  .kpi-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(245,200,66,0.4), transparent);
+  }
+  .kpi-card.highlight::after { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+  .kpi-icon { font-size: 1.3rem; margin-bottom: 12px; }
+  .kpi-value { font-family: var(--serif); font-size: 2.4rem; line-height: 1; color: var(--white); margin-bottom: 6px; }
+  .kpi-card.highlight .kpi-value { color: var(--gold); }
+  .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase; }
+  .kpi-sub { font-size: 0.75rem; color: var(--muted2); margin-top: 6px; line-height: 1.4; }
+
+  /* ── COMPARISON TABLE ── */
+  .compare-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+  .compare-card h3 { padding: 20px 24px 16px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--border); }
+  .compare-row {
+    display: grid; grid-template-columns: 1fr 1fr 1fr;
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    font-size: 0.85rem; align-items: center;
+    transition: background var(--transition);
+  }
+  .compare-row:last-child { border-bottom: none; }
+  .compare-row:hover { background: var(--surface2); }
+  .compare-row .label { color: var(--muted); }
+  .compare-row .bad { color: var(--red); display: flex; align-items: center; gap: 5px; }
+  .compare-row .good { color: var(--green); display: flex; align-items: center; gap: 5px; font-weight: 500; }
+
+  /* ── FEATURES ── */
+  .features-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    margin-bottom: 24px;
+  }
+  .features-card h3 { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); margin-bottom: 20px; }
+  .feature-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .feature-row:last-child { border-bottom: none; }
+  .feature-dot { width: 20px; height: 20px; border-radius: 50%; background: var(--gold-dim); border: 1px solid rgba(245,200,66,0.3); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 0.65rem; color: var(--gold); margin-top: 1px; }
+  .feature-text { font-size: 0.85rem; line-height: 1.5; color: var(--white); }
+  .feature-text span { color: var(--muted); font-size: 0.8rem; display: block; margin-top: 2px; }
+
+  /* ── CTA ── */
+  .cta-card {
+    background: linear-gradient(135deg, rgba(245,200,66,0.12) 0%, rgba(245,200,66,0.04) 100%);
+    border: 1px solid rgba(245,200,66,0.3);
+    border-radius: var(--radius);
+    padding: 40px 32px;
+    text-align: center;
+    margin-bottom: 24px;
+    position: relative; overflow: hidden;
+  }
+  .cta-card::before {
+    content: ''; position: absolute; top: -80px; right: -80px;
+    width: 200px; height: 200px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,200,66,0.15) 0%, transparent 70%);
+  }
+  .cta-card h2 { font-family: var(--serif); font-size: 2rem; margin-bottom: 12px; line-height: 1.2; }
+  .cta-card p { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; line-height: 1.6; max-width: 420px; margin-left: auto; margin-right: auto; }
+  .cta-card a {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--gold); color: var(--bg);
+    text-decoration: none;
+    border-radius: 12px; padding: 16px 32px;
+    font-size: 0.95rem; font-weight: 600;
+    transition: all var(--transition);
+  }
+  .cta-card a:hover { background: #ffd44d; transform: translateY(-2px); box-shadow: 0 12px 32px rgba(245,200,66,0.3); }
+  .cta-email { font-size: 0.78rem; color: var(--muted2); margin-top: 16px; }
+
+  .restart-btn {
+    display: flex; align-items: center; gap: 6px;
+    background: transparent; color: var(--muted); border: none;
+    font-size: 0.82rem; cursor: pointer; font-family: var(--sans);
+    transition: color var(--transition);
+    margin: 0 auto;
+  }
+  .restart-btn:hover { color: var(--white); }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    font-size: 0.73rem; color: var(--muted2); line-height: 1.5;
+    border-top: 1px solid var(--border); padding-top: 20px; margin-top: 8px;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 0;
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 0.78rem; color: var(--muted2);
+    flex-wrap: wrap; gap: 12px;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: var(--gold); }
+
+  /* ── INPUT TEXT ── */
+  .text-input-wrap { margin-bottom: 40px; }
+  .text-input {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--white);
+    font-size: 1rem; font-family: var(--sans);
+    outline: none; transition: border-color var(--transition);
+  }
+  .text-input::placeholder { color: var(--muted2); }
+  .text-input:focus { border-color: var(--gold); background: var(--surface2); }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-mark">
+      <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z" fill="#0A0A0F"/>
+        <path d="M8 10h1.5v4H8v-4zm6.5 0H16v4h-1.5v-4zm-3.25 0h1.5v4h-1.5v-4z" fill="#F5C842"/>
+        <circle cx="12" cy="7" r="1.5" fill="#F5C842"/>
+      </svg>
+    </div>
+    <span class="logo-text">BOTSCONIA</span>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-badge">
+      <span></span>
+      Estimador gratuito
+    </div>
+    <h1>Descubre cuánto puede<br><em>ganar tu restaurante</em><br>con IA.</h1>
+    <p class="hero-sub">Responde 5 preguntas rápidas y te calculamos en tiempo real el ahorro, las reservas recuperadas y el impacto en tu cuenta de resultados.</p>
+  </section>
+
+  <!-- FORM -->
+  <section id="form-section">
+
+    <!-- PROGRESS -->
+    <div class="progress-bar" id="progress-bar">
+      <div class="progress-dot current" id="dot-0"></div>
+      <div class="progress-line" id="line-0"></div>
+      <div class="progress-dot" id="dot-1"></div>
+      <div class="progress-line" id="line-1"></div>
+      <div class="progress-dot" id="dot-2"></div>
+      <div class="progress-line" id="line-2"></div>
+      <div class="progress-dot" id="dot-3"></div>
+      <div class="progress-line" id="line-3"></div>
+      <div class="progress-dot" id="dot-4"></div>
+      <span class="step-counter" id="step-counter">1 / 5</span>
+    </div>
+
+    <!-- STEP 0: Tipo de restaurante -->
+    <div class="step active" id="step-0">
+      <p class="q-label">Pregunta 1 de 5</p>
+      <h2 class="q-title">¿Qué tipo de restaurante tienes?</h2>
+      <p class="q-sub">Esto nos ayuda a calibrar el volumen de llamadas y el ticket medio habitual.</p>
+      <div class="options cols-2" id="opts-0">
+        <div class="opt" data-val="informal" onclick="selectOpt(0, this)">
+          <span class="opt-icon">🍕</span>
+          <div class="opt-title">Casual / informal</div>
+          <div class="opt-desc">Bar, taberna, gastrobar, bocatería</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="medio" onclick="selectOpt(0, this)">
+          <span class="opt-icon">🍽️</span>
+          <div class="opt-title">Restaurante medio</div>
+          <div class="opt-desc">Menú del día + carta, familia o amigos</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="alto" onclick="selectOpt(0, this)">
+          <span class="opt-icon">🥂</span>
+          <div class="opt-title">Alta cocina / fine dining</div>
+          <div class="opt-desc">Carta premium, reserva obligatoria</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="delivery" onclick="selectOpt(0, this)">
+          <span class="opt-icon">🛵</span>
+          <div class="opt-title">Dark kitchen / delivery</div>
+          <div class="opt-desc">Principalmente pedidos a domicilio</div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="btn-0" onclick="nextStep(0)" disabled>
+          Siguiente
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 1: Llamadas -->
+    <div class="step" id="step-1">
+      <p class="q-label">Pregunta 2 de 5</p>
+      <h2 class="q-title">¿Cuántas llamadas recibes<br>al mes aproximadamente?</h2>
+      <p class="q-sub">Incluye reservas, consultas de carta, preguntas de horario… todo cuenta.</p>
+      <div class="slider-wrap">
+        <div class="slider-display" id="slider-1-val">300 <span>llamadas/mes</span></div>
+        <div class="slider-label" id="slider-1-sub">Valor habitual en restaurante medio</div>
+        <input type="range" id="slider-1" min="50" max="1200" step="25" value="300"
+               oninput="updateSlider1(this.value)" />
+        <div class="slider-ticks">
+          <span>50</span><span>300</span><span>600</span><span>900</span><span>1.200+</span>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="prevStep(1)">← Atrás</button>
+        <button class="btn-primary" onclick="nextStep(1)">
+          Siguiente
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 2: Problema actual -->
+    <div class="step" id="step-2">
+      <p class="q-label">Pregunta 3 de 5</p>
+      <h2 class="q-title">¿Cuál es tu mayor problema<br>hoy con las llamadas?</h2>
+      <p class="q-sub">Elige todos los que se apliquen a tu situación.</p>
+      <div class="options cols-2" id="opts-2-multi">
+        <div class="opt" data-val="perdidas" onclick="toggleMulti(this)">
+          <span class="opt-icon">📵</span>
+          <div class="opt-title">Llamadas perdidas</div>
+          <div class="opt-desc">El teléfono suena y nadie puede atender</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="horario" onclick="toggleMulti(this)">
+          <span class="opt-icon">🌙</span>
+          <div class="opt-title">Fuera de horario</div>
+          <div class="opt-desc">Clientes llaman cuando el local está cerrado</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="errores" onclick="toggleMulti(this)">
+          <span class="opt-icon">📋</span>
+          <div class="opt-title">Errores en reservas</div>
+          <div class="opt-desc">Confusiones de fecha, hora o número de personas</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="carga" onclick="toggleMulti(this)">
+          <span class="opt-icon">😤</span>
+          <div class="opt-title">Carga al personal</div>
+          <div class="opt-desc">El equipo interrumpe el servicio para atender el teléfono</div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="prevStep(2)">← Atrás</button>
+        <button class="btn-primary" id="btn-2" onclick="nextStep(2)" disabled>
+          Siguiente
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Ticket medio -->
+    <div class="step" id="step-3">
+      <p class="q-label">Pregunta 4 de 5</p>
+      <h2 class="q-title">¿Cuál es el ticket medio<br>por cliente en tu restaurante?</h2>
+      <p class="q-sub">Gasto medio por persona incluyendo bebida.</p>
+      <div class="options cols-3" id="opts-3">
+        <div class="opt" data-val="15" onclick="selectOpt(3, this)">
+          <span class="opt-icon">💶</span>
+          <div class="opt-title">Menos de 20 €</div>
+          <div class="opt-desc">Menú económico o delivery</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="30" onclick="selectOpt(3, this)">
+          <span class="opt-icon">💰</span>
+          <div class="opt-title">20 – 45 €</div>
+          <div class="opt-desc">Restaurante de barrio o cocina de mercado</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="65" onclick="selectOpt(3, this)">
+          <span class="opt-icon">✨</span>
+          <div class="opt-title">Más de 45 €</div>
+          <div class="opt-desc">Alta cocina o experiencia gastronómica</div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="prevStep(3)">← Atrás</button>
+        <button class="btn-primary" id="btn-3" onclick="nextStep(3)" disabled>
+          Siguiente
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 4: Personal -->
+    <div class="step" id="step-4">
+      <p class="q-label">Pregunta 5 de 5</p>
+      <h2 class="q-title">¿Tienes personal dedicado a<br>atender el teléfono?</h2>
+      <p class="q-sub">Puede ser total o parcialmente. Esto nos ayuda a calcular el ahorro en coste de personal.</p>
+      <div class="options cols-2" id="opts-4">
+        <div class="opt" data-val="si_full" onclick="selectOpt(4, this)">
+          <span class="opt-icon">🧑‍💼</span>
+          <div class="opt-title">Sí, a tiempo completo</div>
+          <div class="opt-desc">Recepcionista o personal exclusivo para ello</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="si_parcial" onclick="selectOpt(4, this)">
+          <span class="opt-icon">👥</span>
+          <div class="opt-title">Sí, parcialmente</div>
+          <div class="opt-desc">El equipo de sala también atiende llamadas</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="no" onclick="selectOpt(4, this)">
+          <span class="opt-icon">🤷</span>
+          <div class="opt-title">No, nadie específico</div>
+          <div class="opt-desc">Se improvisa según disponibilidad</div>
+          <div class="opt-check"></div>
+        </div>
+        <div class="opt" data-val="buzón" onclick="selectOpt(4, this)">
+          <span class="opt-icon">📟</span>
+          <div class="opt-title">Uso buzón de voz / WA</div>
+          <div class="opt-desc">Los clientes dejan mensajes y respondemos</div>
+          <div class="opt-check"></div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-ghost" onclick="prevStep(4)">← Atrás</button>
+        <button class="btn-primary" id="btn-4" onclick="showResults()" disabled>
+          Ver mi estimación →
+        </button>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- RESULTS -->
+  <section id="result-section">
+
+    <div class="result-header">
+      <div class="hero-badge"><span></span> Estimación personalizada</div>
+      <h2>Tu restaurante puede <em style="font-style:italic;color:var(--gold)">ganar esto</em></h2>
+      <p id="result-intro">Basado en tus respuestas, esto es lo que Botsconia haría por tu negocio cada mes.</p>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid">
+      <div class="kpi-card highlight">
+        <div class="kpi-icon">📞</div>
+        <div class="kpi-value" id="kpi-reservas">+€0</div>
+        <div class="kpi-label">Ingresos recuperados/mes</div>
+        <div class="kpi-sub" id="kpi-reservas-sub">Estimado por llamadas perdidas recuperadas</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-value" id="kpi-ahorro">€0</div>
+        <div class="kpi-label">Ahorro en personal/mes</div>
+        <div class="kpi-sub" id="kpi-ahorro-sub">Frente a solución humana equivalente</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">🕐</div>
+        <div class="kpi-value" id="kpi-horas">0h</div>
+        <div class="kpi-label">Horas libres al mes</div>
+        <div class="kpi-sub">Para que tu equipo se centre en el servicio</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-value" id="kpi-coste">~€0</div>
+        <div class="kpi-label">Coste estimado Botsconia</div>
+        <div class="kpi-sub" id="kpi-coste-sub">Según tu volumen de llamadas</div>
+      </div>
+    </div>
+
+    <!-- ROI BADGE -->
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:24px 28px;margin-bottom:24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div style="flex:1;min-width:200px;">
+        <div style="font-size:0.7rem;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">ROI estimado mensual</div>
+        <div style="font-family:var(--serif);font-size:2.8rem;color:var(--white)" id="roi-value">×0</div>
+        <div style="font-size:0.8rem;color:var(--muted);margin-top:4px;">Por cada euro invertido en Botsconia</div>
+      </div>
+      <div style="flex:2;min-width:220px;font-size:0.85rem;color:var(--muted);line-height:1.65;" id="roi-text">
+        Calculamos el ratio beneficio/coste considerando reservas recuperadas y ahorro en personal.
+      </div>
+    </div>
+
+    <!-- COMPARISON -->
+    <div class="compare-card">
+      <h3>Botsconia vs. solución tradicional</h3>
+      <div class="compare-row">
+        <div class="label">Elemento</div>
+        <div style="font-size:0.78rem;color:var(--muted);text-align:center;">Recepcionista humano</div>
+        <div style="font-size:0.78rem;color:var(--gold);text-align:center;">Botsconia IA</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Coste mensual</div>
+        <div class="bad">✕ 1.400–1.600 €</div>
+        <div class="good" id="cmp-coste">✓ ~€0</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Disponibilidad</div>
+        <div class="bad">✕ 8 h/día</div>
+        <div class="good">✓ 24/7 sin parar</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Errores humanos</div>
+        <div class="bad">✕ Vacaciones, bajas</div>
+        <div class="good">✓ Cero ausencias</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">WhatsApp + Email</div>
+        <div class="bad">✕ No integrado</div>
+        <div class="good">✓ Todo en uno</div>
+      </div>
+      <div class="compare-row">
+        <div class="label">Reservas en tiempo real</div>
+        <div class="bad">✕ Manual</div>
+        <div class="good">✓ Automático</div>
+      </div>
+    </div>
+
+    <!-- FEATURES -->
+    <div class="features-card">
+      <h3>Lo que incluye tu solución</h3>
+      <div class="feature-row">
+        <div class="feature-dot">✓</div>
+        <div class="feature-text">Asistente de voz con IA entrenado para tu restaurante
+          <span>Entiende carta, horarios, alérgenos y protocolo de tu local</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-dot">✓</div>
+        <div class="feature-text">Gestión de reservas autónoma y en tiempo real
+          <span>Crea, modifica y cancela sin intervención humana</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-dot">✓</div>
+        <div class="feature-text">Confirmaciones y recordatorios por WhatsApp
+          <span>Reduce no-shows hasta un 40%</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-dot">✓</div>
+        <div class="feature-text">Derivación inteligente a personal cuando es necesario
+          <span>El asistente sabe cuándo escalar y lo hace sin fricción</span>
+        </div>
+      </div>
+      <div class="feature-row">
+        <div class="feature-dot">✓</div>
+        <div class="feature-text">Dashboard de llamadas e informes mensuales
+          <span>Visibilidad total de volumen, horas pico y motivos de llamada</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CTA -->
+    <div class="cta-card">
+      <h2>¿Listo para no perder<br>ni una reserva más?</h2>
+      <p>Escríbenos ahora y te preparamos una demo personalizada con el asistente ya configurado para tu tipo de restaurante. Sin compromiso.</p>
+      <a href="mailto:botsconia@gmail.com?subject=Solicito%20demo%20Botsconia&body=Hola%2C%20me%20interesa%20conocer%20m%C3%A1s%20sobre%20Botsconia%20para%20mi%20restaurante.">
+        ✉️ Pedir demo gratuita
+      </a>
+      <div class="cta-email">botsconia@gmail.com</div>
+    </div>
+
+    <div class="disclaimer">
+      * Esta estimación es orientativa y se basa en promedios del sector hostelero. Los resultados reales variarán según las características específicas de cada restaurante, volumen de llamadas real, configuración del sistema y condiciones del mercado local. Botsconia no garantiza los resultados indicados.
+    </div>
+
+    <div style="text-align:center;padding:32px 0;">
+      <button class="restart-btn" onclick="restartForm()">
+        ↩ Recalcular con otros datos
+      </button>
+    </div>
+
+  </section>
+
+  <footer>
+    <div>© 2025 Botsconia — Atención telefónica inteligente para restaurantes</div>
+    <div><a href="mailto:botsconia@gmail.com">botsconia@gmail.com</a></div>
+  </footer>
+
+</div>
+
+<script>
+  // ── STATE ──
+  const state = {
+    tipo: null,
+    llamadas: 300,
+    problemas: new Set(),
+    ticket: null,
+    personal: null,
+    currentStep: 0
+  };
+
+  // ── PROGRESS ──
+  function updateProgress(step) {
+    for (let i = 0; i < 5; i++) {
+      const dot = document.getElementById('dot-' + i);
+      dot.classList.remove('current', 'done');
+      if (i < step) dot.classList.add('done');
+      else if (i === step) dot.classList.add('current');
+      if (i < 4) {
+        const line = document.getElementById('line-' + i);
+        line.classList.toggle('done', i < step);
+      }
+    }
+    document.getElementById('step-counter').textContent = (step + 1) + ' / 5';
+  }
+
+  // ── SINGLE SELECT ──
+  function selectOpt(stepIdx, el) {
+    const container = el.parentElement;
+    container.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+    el.classList.add('selected');
+    const val = el.dataset.val;
+    if (stepIdx === 0) state.tipo = val;
+    else if (stepIdx === 3) state.ticket = parseInt(val);
+    else if (stepIdx === 4) state.personal = val;
+    const btn = document.getElementById('btn-' + stepIdx);
+    if (btn) btn.disabled = false;
+  }
+
+  // ── MULTI SELECT ──
+  function toggleMulti(el) {
+    el.classList.toggle('selected');
+    if (el.classList.contains('selected')) state.problemas.add(el.dataset.val);
+    else state.problemas.delete(el.dataset.val);
+    document.getElementById('btn-2').disabled = state.problemas.size === 0;
+  }
+
+  // ── SLIDER ──
+  function updateSlider1(val) {
+    state.llamadas = parseInt(val);
+    const disp = document.getElementById('slider-1-val');
+    disp.innerHTML = val + ' <span>llamadas/mes</span>';
+    const sub = document.getElementById('slider-1-sub');
+    if (val < 150) sub.textContent = 'Volumen bajo — ideal para empezar';
+    else if (val < 400) sub.textContent = 'Volumen habitual en restaurante de barrio';
+    else if (val < 700) sub.textContent = 'Volumen medio — notarás el impacto inmediatamente';
+    else sub.textContent = 'Volumen alto — el ahorro será muy significativo';
+    const pct = ((val - 50) / (1200 - 50)) * 100;
+    const slider = document.getElementById('slider-1');
+    slider.style.setProperty('--pct', pct + '%');
+  }
+
+  // ── NAVIGATION ──
+  function nextStep(current) {
+    document.getElementById('step-' + current).classList.remove('active');
+    const next = current + 1;
+    document.getElementById('step-' + next).classList.add('active');
+    state.currentStep = next;
+    updateProgress(next);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function prevStep(current) {
+    document.getElementById('step-' + current).classList.remove('active');
+    const prev = current - 1;
+    document.getElementById('step-' + prev).classList.add('active');
+    state.currentStep = prev;
+    updateProgress(prev);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── COST CALC (Botsconia tariff) ──
+  function calcBotsconiaCost(llamadas) {
+    const avgDuration = 50 / 60; // mins per call
+    let cost = 0;
+    if (llamadas <= 500) cost = llamadas * avgDuration * 0.50;
+    else if (llamadas <= 700) cost = 500 * avgDuration * 0.50 + (llamadas - 500) * avgDuration * 0.40;
+    else if (llamadas <= 900) cost = 500 * avgDuration * 0.50 + 200 * avgDuration * 0.40 + (llamadas - 700) * avgDuration * 0.30;
+    else cost = 500 * avgDuration * 0.50 + 200 * avgDuration * 0.40 + 200 * avgDuration * 0.30 + (llamadas - 900) * avgDuration * 0.25;
+    return Math.round(cost);
+  }
+
+  // ── SHOW RESULTS ──
+  function showResults() {
+    const { tipo, llamadas, problemas, ticket, personal } = state;
+
+    // ── Llamadas perdidas según problemas y tipo ──
+    let perdidaPct = 0.12; // base 12%
+    if (problemas.has('perdidas')) perdidaPct += 0.10;
+    if (problemas.has('horario')) perdidaPct += 0.08;
+    if (personal === 'no' || personal === 'buzón') perdidaPct += 0.05;
+    perdidaPct = Math.min(perdidaPct, 0.40);
+
+    const llamadasPerdidas = Math.round(llamadas * perdidaPct);
+    // Personas por llamada: media 2.5 personas, % que acaban viniendo ~55%
+    const reservasRecuperadas = Math.round(llamadasPerdidas * 0.55);
+    const personasPorReserva = tipo === 'alto' ? 2.8 : tipo === 'delivery' ? 1.5 : 2.4;
+    const ingresosRecuperados = Math.round(reservasRecuperadas * personasPorReserva * ticket);
+
+    // ── Ahorro personal ──
+    let ahorroPersonal = 0;
+    if (personal === 'si_full') ahorroPersonal = 1400;
+    else if (personal === 'si_parcial') ahorroPersonal = 600;
+    else if (personal === 'no') ahorroPersonal = 300; // coste oportunidad
+    else ahorroPersonal = 200;
+
+    // ── Horas libres ──
+    const minutosAtencion = llamadas * 0.9; // ~0.9 min avg handling overhead
+    const horasLibres = Math.round(minutosAtencion / 60);
+
+    // ── Coste Botsconia ──
+    const costeBotsconia = calcBotsconiaCost(llamadas);
+
+    // ── ROI ──
+    const beneficioTotal = ingresosRecuperados + ahorroPersonal;
+    const roi = costeBotsconia > 0 ? (beneficioTotal / costeBotsconia).toFixed(1) : '∞';
+
+    // ── Render KPIs ──
+    document.getElementById('kpi-reservas').textContent = '+' + fmt(ingresosRecuperados) + '€';
+    document.getElementById('kpi-reservas-sub').textContent =
+      llamadasPerdidas + ' llamadas perdidas recuperadas × ' + ticket + '€ ticket medio';
+    document.getElementById('kpi-ahorro').textContent = fmt(ahorroPersonal) + '€';
+    document.getElementById('kpi-ahorro-sub').textContent =
+      personal === 'si_full' ? 'Sustituye recepcionista a tiempo completo' :
+      personal === 'si_parcial' ? 'Libera al equipo de sala para el servicio' :
+      'Coste de oportunidad de llamadas no atendidas';
+    document.getElementById('kpi-horas').textContent = horasLibres + 'h';
+    document.getElementById('kpi-coste').textContent = '~' + fmt(costeBotsconia) + '€';
+    document.getElementById('kpi-coste-sub').textContent =
+      llamadas + ' llamadas × tarifa por tramos Botsconia';
+    document.getElementById('roi-value').textContent = '×' + roi;
+    document.getElementById('roi-text').textContent =
+      'Con un coste estimado de ' + fmt(costeBotsconia) + '€/mes, generamos un beneficio combinado de ' +
+      fmt(beneficioTotal) + '€. Eso es ' + roi + '€ de retorno por cada euro invertido.';
+    document.getElementById('cmp-coste').textContent = '✓ ~' + fmt(costeBotsconia) + '€';
+
+    // ── Hide form, show results ──
+    document.getElementById('form-section').style.display = 'none';
+    document.getElementById('progress-bar').style.display = 'none';
+    const rs = document.getElementById('result-section');
+    rs.classList.add('visible');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function fmt(n) {
+    return n.toLocaleString('es-ES');
+  }
+
+  // ── RESTART ──
+  function restartForm() {
+    state.tipo = null; state.llamadas = 300;
+    state.problemas = new Set(); state.ticket = null; state.personal = null;
+    state.currentStep = 0;
+
+    document.querySelectorAll('.opt').forEach(o => o.classList.remove('selected'));
+    document.getElementById('slider-1').value = 300;
+    updateSlider1(300);
+
+    for (let i = 0; i < 5; i++) {
+      const btn = document.getElementById('btn-' + i);
+      if (btn) btn.disabled = true;
+    }
+    // step 1 button is always enabled
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step-0').classList.add('active');
+    updateProgress(0);
+
+    document.getElementById('form-section').style.display = 'block';
+    document.getElementById('progress-bar').style.display = 'flex';
+    document.getElementById('result-section').classList.remove('visible');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── INIT SLIDER ──
+  updateSlider1(300);
+</script>
+</body>
+</html>
