@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radiografía del equipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clínica y precisa, como un informe de diagnóstico
+   IDEA: una radiografía: el equipo entra a ciegas y sale con su informe
+   PICTURE: anillo de salud grande con el veredicto, y los hallazgos ordenados por gravedad
+   COLOUR and TYPE: blanco roto o casi negro, acento azul; rojo, ámbar y verde solo para gravedad; Hanken Grotesk + JetBrains Mono
+   LAYOUT: tres pasos arriba, informe debajo: veredicto, hallazgos, ficha del equipo, nota del ticket */
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#111111);--card:light-dark(#ffffff,#1a1a19);--ink:light-dark(#141414,#f2f2ef);--mute:light-dark(#6d6d67,#9b9b95);--line:light-dark(#e3e3df,#2a2a28);--soft:light-dark(#efefeb,#222220);--acc:light-dark(#0a4fa3,#5b9bff);--accs:light-dark(#e6eef9,#18233a);--crit:light-dark(#c62828,#ff6b6b);--critS:light-dark(#fdecea,#3a1717);--warn:light-dark(#a35d00,#ffb547);--warnS:light-dark(#fff3e0,#352612);--ok:light-dark(#1d7a3a,#6fd08c);--okS:light-dark(#e8f5ec,#15301f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(5vw,16px)}
+button,input,textarea{font:inherit;color:inherit}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:8px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-top:clamp(28px,5vw,56px);padding-bottom:24px}
+.top h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.top p{margin:10px 0 0;color:var(--mute);max-width:68ch}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding-bottom:28px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:10px;align-content:start}
+.st .n{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--accs);color:var(--acc);font-weight:700}
+.st h2{margin:0;font-size:17px;font-weight:600;line-height:1.3}
+.st p{margin:0;color:var(--mute);font-size:14px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer;font-weight:600;font-size:15px}
+.btn:hover{border-color:var(--ink)}
+.btn.dark{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.done{background:var(--ok);border-color:var(--ok);color:#fff}
+#paste{width:100%;min-height:96px;padding:10px 12px;border:1px dashed var(--acc);background:var(--accs);border-radius:10px;font-family:"JetBrains Mono",monospace;font-size:13px;resize:vertical}
+#paste::placeholder{color:var(--acc);font-family:"Hanken Grotesk",sans-serif;font-size:15px;font-weight:600}
+.links{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.lk{background:none;border:0;padding:0;min-height:32px;color:var(--acc);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+details.ps summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px}
+details.ps pre{max-height:220px;overflow:auto;background:var(--soft);border-radius:8px;padding:10px;font-size:12px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg{font-size:14px;font-weight:600;margin:0}.msg.bad{color:var(--crit)}
+@media(max-width:860px){.steps{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="wrap top">
+  <h1>Radiografía del equipo</h1>
+  <p>Ejecuta un bloque en el PC del usuario y en diez segundos tienes qué le pasa, cómo arreglarlo y la nota del ticket escrita. No necesita permisos de administrador ni instalar nada.</p>
+</header>
+<section class="wrap steps">
+  <div class="st"><span class="n">1</span><h2>Copia el diagnóstico</h2><p>Un bloque de PowerShell que solo lee información; no cambia nada en el equipo.</p>
+    <button class="btn dark" id="cpPs" type="button">Copiar diagnóstico</button>
+    <details class="ps"><summary>Ver qué hace el código</summary><pre id="psView"></pre></details></div>
+  <div class="st"><span class="n">2</span><h2>Pégalo en PowerShell del usuario</h2><p>En su sesión: <b>Win + X → Terminal</b> (o busca «PowerShell»), clic derecho para pegar y Enter. Cuando salga en verde «Diagnostico copiado», ya está en el portapapeles.</p></div>
+  <div class="st"><span class="n">3</span><h2>Pega aquí el resultado</h2>
+    <textarea id="paste" placeholder="Ctrl + V aquí" spellcheck="false" aria-label="Resultado del diagnóstico"></textarea>
+    <p class="msg" id="msg" hidden></p>
+    <div class="links"><button class="lk" id="demo" type="button">Ver un ejemplo</button><button class="lk" id="histBtn" type="button" hidden>Historial</button></div></div>
+</section>
+
+<style>
+.rep{display:none;padding-bottom:56px}.rep.on{display:grid;gap:20px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,3.5vw,36px)}
+.ring{position:relative;width:clamp(150px,22vw,200px);aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:12}
+.ring .bgc{stroke:var(--soft)}
+.ring .fg{stroke-linecap:round;transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.ring div{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring strong{font-size:clamp(44px,6vw,60px);line-height:1;font-weight:600;letter-spacing:-.03em}
+.ring span{color:var(--mute);font-size:13px}
+.hero h2{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.08;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.hero .who{margin:10px 0 16px;color:var(--mute)}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:99px;font-weight:600;font-size:14px;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.p-crit{background:var(--critS);color:var(--crit)}.p-warn{background:var(--warnS);color:var(--warn)}.p-ok{background:var(--okS);color:var(--ok)}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.pills{justify-content:center}}
+</style>
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+.h3{font-size:15px;font-weight:700;margin:0 0 12px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.finds{display:grid;gap:10px}
+.fd{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--ok);border-radius:12px;padding:14px 16px;display:grid;gap:6px}
+.fd.crit{border-left-color:var(--crit)}.fd.warn{border-left-color:var(--warn)}
+.fd .hd{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.fd b{font-size:16px;font-weight:600}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.fd.crit .tag{background:var(--critS);color:var(--crit)}.fd.warn .tag{background:var(--warnS);color:var(--warn)}.fd.ok .tag{background:var(--okS);color:var(--ok)}
+.fd p{margin:0;color:var(--mute);font-size:14px}
+.fix{display:flex;gap:8px;align-items:stretch;margin-top:4px}
+.fix code{flex:1;background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px;overflow-wrap:anywhere}
+.cp{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-size:13px;font-weight:600}
+.cp:hover{border-color:var(--ink)}.cp.done{color:var(--ok);border-color:var(--ok)}
+.oks{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.oks span{font-size:13px;background:var(--okS);color:var(--ok);padding:4px 10px;border-radius:99px;font-weight:600}
+.spec{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.spec dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;font-size:14px}
+.spec dt{color:var(--mute)}.spec dd{margin:0;font-weight:500;overflow-wrap:anywhere;text-align:right}
+.spec h4{margin:16px 0 8px;font-size:13px;color:var(--mute);font-weight:600}
+.spec h4:first-child{margin-top:0}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--acc)}
+.note{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.note pre{margin:0 0 12px;white-space:pre-wrap;font-size:13px;background:var(--soft);border-radius:8px;padding:12px;max-height:320px;overflow:auto}
+.sample{font-size:13px;color:var(--warn);font-weight:600;margin:0}
+.hist{display:grid;gap:6px}
+.hist button{display:flex;justify-content:space-between;gap:10px;text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);background:var(--card);border-radius:10px;cursor:pointer}
+.hist button:hover{border-color:var(--ink)}
+.hist small{color:var(--mute);white-space:nowrap}
+</style>
+<main class="wrap rep" id="rep"></main>
+
+<script type="text/plain" id="ps">$ErrorActionPreference='SilentlyContinue';$d=[ordered]@{v=1;t=(Get-Date).ToString('o')}
+$os=Get-CimInstance Win32_OperatingSystem;$cs=Get-CimInstance Win32_ComputerSystem;$bi=Get-CimInstance Win32_BIOS;$cv=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+$d.pc=$env:COMPUTERNAME;$d.user="$env:USERDOMAIN\$env:USERNAME";$d.os=$os.Caption;$d.build="$($cv.CurrentBuild).$($cv.UBR)";$d.disp=$cv.DisplayVersion;$d.boot=$os.LastBootUpTime.ToString('o')
+$d.model="$($cs.Manufacturer) $($cs.Model)";$d.serial=$bi.SerialNumber;$d.domain=$cs.Domain;$d.partOfDomain=$cs.PartOfDomain
+$d.ramGB=[math]::Round($cs.TotalPhysicalMemory/1GB,1);$d.ramFreeGB=[math]::Round($os.FreePhysicalMemory/1MB,1);$d.cpu=(Get-CimInstance Win32_Processor|Measure-Object LoadPercentage -Average).Average
+$dk=Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'";$d.diskGB=[math]::Round($dk.Size/1GB,1);$d.diskFreeGB=[math]::Round($dk.FreeSpace/1GB,1)
+$d.reboot=[bool]((Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'))
+$hf=Get-HotFix|Where-Object InstalledOn|Sort-Object InstalledOn -Descending|Select-Object -First 1;if($hf){$d.lastKB=$hf.HotFixID;$d.lastKBDate=$hf.InstalledOn.ToString('o')}
+$n=@();foreach($a in (Get-NetIPConfiguration|Where-Object{$_.NetAdapter.Status -eq 'Up'})){$n+=[ordered]@{name=$a.InterfaceAlias;desc=$a.InterfaceDescription;ip=(@($a.IPv4Address.IPAddress) -join ',');pre=(@($a.IPv4Address.PrefixLength) -join ',');gw=(@($a.IPv4DefaultGateway.NextHop) -join ',');dns=(@($a.DNSServer|Where-Object AddressFamily -eq 2|ForEach-Object{$_.ServerAddresses}) -join ',');speed="$($a.NetAdapter.LinkSpeed)"}};$d.net=$n
+$g=($n|Where-Object{$_.gw}|Select-Object -First 1).gw;if($g){$d.gwPing=[bool](Test-Connection ($g -split ',')[0] -Count 2 -Quiet)}
+$d.dnsOk=[bool](Resolve-DnsName login.microsoftonline.com -QuickTimeout)
+$d.lang="$($ExecutionContext.SessionState.LanguageMode)"
+function tp($h,$p){if($d.lang -ne 'FullLanguage'){return [bool](Test-NetConnection $h -Port $p -InformationLevel Quiet -WarningAction SilentlyContinue)};try{$c=New-Object Net.Sockets.TcpClient;$r=$c.BeginConnect($h,$p,$null,$null);$k=$r.AsyncWaitHandle.WaitOne(3000) -and $c.Connected;$c.Close();$k}catch{$false}}
+$d.m365=tp 'login.microsoftonline.com' 443;$d.web=tp 'www.google.com' 443
+$d.proxy=((netsh winhttp show proxy) -join ' ') -replace '\s+',' '
+try{$w=Invoke-WebRequest 'https://login.microsoftonline.com' -Method Head -UseBasicParsing -TimeoutSec 5;$hd="$($w.Headers.Date)";$d.skew=[math]::Round(((Get-Date).ToUniversalTime()-[datetime]::ParseExact($hd,'r',[Globalization.CultureInfo]::InvariantCulture)).TotalSeconds)}catch{}
+$ds=dsregcmd /status;foreach($k in 'AzureAdJoined','DomainJoined','AzureAdPrt','WorkplaceJoined'){$l=$ds|Select-String "^\s*$k\s*:"|Select-Object -First 1;if($l){$d[$k]=($l.Line -split ':')[1].Trim()}}
+$o=Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Office\ClickToRun\Configuration';$d.office=$o.VersionToReport
+$d.ost=@(Get-ChildItem "$env:LOCALAPPDATA\Microsoft\Outlook\*.ost"|ForEach-Object{[ordered]@{n=$_.Name;gb=[math]::Round($_.Length/1GB,2)}})
+$tc="$env:LOCALAPPDATA\Packages\MSTeams_8wekyb3d8bbwe\LocalCache";if(Test-Path $tc){$d.teamsMB=[math]::Round((Get-ChildItem $tc -Recurse -Force|Measure-Object Length -Sum).Sum/1MB)}
+$d.tempMB=[math]::Round((Get-ChildItem $env:TEMP -Recurse -Force|Measure-Object Length -Sum).Sum/1MB);$d.onedrive=[bool](Get-Process OneDrive);$d.teams=[bool](Get-Process ms-teams)
+$d.spooler="$((Get-Service Spooler).Status)";$d.printers=@(Get-Printer|ForEach-Object{$_.Name});$d.defPrinter=(Get-CimInstance Win32_Printer -Filter 'Default=TRUE').Name
+$b=Get-CimInstance Win32_Battery;if($b){$d.bat=$b.EstimatedChargeRemaining}
+$ev=Get-WinEvent -FilterHashtable @{LogName='System';Level=1,2;StartTime=(Get-Date).AddDays(-1)} -MaxEvents 300;$d.err24=($ev|Measure-Object).Count;$d.errTop=@($ev|Group-Object ProviderName|Sort-Object Count -Descending|Select-Object -First 3|ForEach-Object{"$($_.Name) ($($_.Count))"})
+$d.crash7=(Get-WinEvent -FilterHashtable @{LogName='System';Id=41;StartTime=(Get-Date).AddDays(-7)}|Measure-Object).Count
+$d.bsod7=(Get-WinEvent -FilterHashtable @{LogName='System';ProviderName='Microsoft-Windows-WER-SystemErrorReporting';Id=1001;StartTime=(Get-Date).AddDays(-7)}|Measure-Object).Count
+$d.topMem=@(Get-Process|Sort-Object WorkingSet64 -Descending|Select-Object -First 5|ForEach-Object{"$($_.ProcessName) $([math]::Round($_.WorkingSet64/1MB)) MB"})
+('SGDIAG1'+($d|ConvertTo-Json -Depth 4 -Compress))|Set-Clipboard;Write-Host 'Diagnostico copiado. Pegalo en la Radiografia.' -ForegroundColor Green
+</script>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const st={get(k,d){try{const v=localStorage.getItem('rx-'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('rx-'+k,JSON.stringify(v))}catch(e){}}};
+const copy=(txt,btn,label)=>{
+ const ok=()=>{if(!btn)return;const o=btn.textContent;btn.textContent=label||'Copiado';btn.classList.add('done');setTimeout(()=>{btn.textContent=o;btn.classList.remove('done')},1600)};
+ const fb=()=>{const t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand('copy');ok()}catch(e){}t.remove()};
+ try{navigator.clipboard.writeText(txt).then(ok,fb)}catch(e){fb()}
+};
+const PS=$('ps').textContent.trim();
+$('psView').textContent=PS;
+$('cpPs').addEventListener('click',e=>copy(PS,e.currentTarget,'Copiado ✓'));
+
+const SAMPLE={v:1,t:new Date(Date.now()-3*60000).toISOString(),pc:'ES-PC-0457',user:'SGDOM\\lmartinez',os:'Microsoft Windows 11 Enterprise',build:'22631.4602',disp:'23H2',boot:new Date(Date.now()-23*864e5).toISOString(),model:'LENOVO 21HD',serial:'PF4XXXXX',domain:'sgdom.local',partOfDomain:true,ramGB:15.7,ramFreeGB:1.2,cpu:34,diskGB:236.3,diskFreeGB:6.8,reboot:true,lastKB:'KB5046633',lastKBDate:new Date(Date.now()-52*864e5).toISOString(),net:[{name:'Wi-Fi',desc:'Intel(R) Wi-Fi 6E AX211',ip:'10.40.12.87',pre:'22',gw:'10.40.12.1',dns:'10.40.0.10,10.40.0.11',speed:'144 Mbps'}],gwPing:true,dnsOk:true,m365:true,web:true,proxy:'Current WinHTTP proxy settings: Direct access (no proxy server).',skew:2,AzureAdJoined:'NO',DomainJoined:'YES',AzureAdPrt:'NO',WorkplaceJoined:'NO',office:'16.0.17928.20392',ost:[{n:'lmartinez@empresa.com.ost',gb:43.6}],teamsMB:2310,tempMB:3870,onedrive:true,teams:true,spooler:'Running',printers:['Microsoft Print to PDF','PLANTA2-COLOR'],defPrinter:'PLANTA2-COLOR',bat:64,err24:27,errTop:['Microsoft-Windows-DistributedCOM (14)','Service Control Manager (9)','Netwtw14 (4)'],crash7:1,bsod7:0,topMem:['ms-teams 1630 MB','OUTLOOK 980 MB','chrome 870 MB','MsMpEng 410 MB','explorer 260 MB']};
+
+const days=iso=>(Date.now()-new Date(iso))/864e5;
+const fmtDate=iso=>new Date(iso).toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const inRange=(ip,a,b)=>{const n=s=>s.split('.').reduce((x,y)=>x*256+ +y,0);try{const v=n(ip);return v>=n(a)&&v<=n(b)}catch(e){return false}};
+
+const analyze=d=>{
+ const F=[],OK=[];const add=(s,t,why,fix)=>F.push({s,t,why,fix});
+ // Sistema
+ if(d.diskGB){const pct=d.diskFreeGB/d.diskGB*100;
+  if(d.diskFreeGB<5||pct<5)add('crit',`Disco C casi lleno: ${d.diskFreeGB} GB libres`,'Con tan poco espacio fallan las actualizaciones, Outlook y OneDrive, y el equipo va lento.','cleanmgr /d C:');
+  else if(d.diskFreeGB<15||pct<10)add('warn',`Poco espacio en C: ${d.diskFreeGB} GB libres`,'Conviene liberar espacio antes de que dé problemas con actualizaciones.','cleanmgr /d C:');
+  else OK.push(`Disco: ${d.diskFreeGB} GB libres`)}
+ if(d.tempMB>2048)add('warn',`Carpeta temporal de ${(d.tempMB/1024).toFixed(1)} GB`,'Archivos temporales del usuario que se pueden borrar sin riesgo.','Remove-Item "$env:TEMP\\*" -Recurse -Force -ErrorAction SilentlyContinue');
+ const up=d.boot?days(d.boot):0;
+ if(up>14)add('warn',`Lleva ${Math.floor(up)} días sin reiniciar`,'Con el inicio rápido de Windows, apagar no cuenta como reinicio. Muchos fallos raros se van con un reinicio de verdad.','shutdown /r /t 60 /c "Reinicio programado por soporte IT"');
+ else if(d.boot)OK.push(`Reiniciado hace ${Math.max(0,Math.floor(up))} días`);
+ if(d.reboot)add('warn','Reinicio pendiente de actualizaciones','Windows tiene actualizaciones a medio instalar hasta que se reinicie.','shutdown /r /t 60 /c "Reinicio para completar actualizaciones"');
+ if(d.lastKBDate){const k=days(d.lastKBDate);if(k>45)add('warn',`Última actualización hace ${Math.floor(k)} días (${d.lastKB})`,'Puede que Windows Update esté atascado o que el equipo no reciba las políticas de actualización.','usoclient StartScan');else OK.push(`Actualizado hace ${Math.floor(k)} días`)}
+ if(/Windows 10/i.test(d.os||''))add('warn','Windows 10','Fuera del soporte general de Microsoft desde octubre de 2025, salvo que la empresa pague las actualizaciones extendidas (ESU). Candidato a migrar a Windows 11.');
+ else if(/Windows 11/i.test(d.os||'')&&parseInt(d.build)<26100)add('warn',`Windows 11 ${d.disp||''}, versión antigua`,'Las versiones anteriores a la 24H2 se están quedando sin soporte. Revisa si está fuera del plan de actualizaciones.');
+ if(d.ramGB&&d.ramFreeGB/d.ramGB<.1)add('warn',`Memoria casi agotada: ${d.ramFreeGB} de ${d.ramGB} GB libres`,'Lo que más consume: '+(d.topMem||[]).slice(0,3).join(', ')+'.');
+ else if(d.ramGB)OK.push(`Memoria: ${d.ramFreeGB} GB libres`);
+ if(d.cpu>85)add('warn',`Procesador al ${d.cpu} %`,'Algo está consumiendo CPU de forma continua. Míralo en el Administrador de tareas.','taskmgr');
+ if(d.bsod7>0)add('crit',`${d.bsod7} pantallazo(s) azul(es) en 7 días`,'Suele ser un controlador o un fallo de hardware. Revisa el minidump y actualiza drivers.','Get-ChildItem C:\\Windows\\Minidump | Sort-Object LastWriteTime -Descending | Select-Object -First 5');
+ if(d.crash7>0)add('warn',`${d.crash7} apagado(s) inesperado(s) en 7 días`,'El equipo se apagó sin cerrar Windows: batería, cuelgue o botón de encendido.','Get-WinEvent -FilterHashtable @{LogName="System";Id=41} -MaxEvents 5 | Format-List TimeCreated, Message');
+ if(d.err24>20)add('warn',`${d.err24} errores del sistema en 24 h`,'Los que más se repiten: '+(d.errTop||[]).join(', ')+'.','Get-WinEvent -FilterHashtable @{LogName="System";Level=1,2;StartTime=(Get-Date).AddDays(-1)} | Group-Object ProviderName | Sort-Object Count -Descending');
+ if(d.bat!=null&&d.bat<15)add('warn',`Batería al ${d.bat} %`,'Conéctalo a la corriente antes de reiniciar o actualizar.');
+ // Red
+ const nets=d.net||[];const main=nets.find(x=>x.gw)||nets[0];
+ if(!nets.length)add('crit','Sin ninguna conexión de red activa','No hay tarjeta de red conectada: cable suelto, WiFi apagada o modo avión.');
+ else{
+  if(nets.some(x=>(x.ip||'').split(',').some(i=>i.startsWith('169.254.'))))add('crit','IP 169.254.x.x: no ha recibido IP del DHCP','El equipo está conectado pero el servidor DHCP no le ha dado dirección. Revisa la toma, la VLAN o el DHCP.','ipconfig /release; ipconfig /renew');
+  if(!main||!main.gw)add('crit','Sin puerta de enlace','No puede salir de su red local.','ipconfig /all');
+  else if(d.gwPing===false)add('warn',`La puerta de enlace ${main.gw.split(',')[0]} no responde al ping`,'Puede ser normal si el router bloquea el ping; si además no hay internet, es un problema de red local.','Test-NetConnection '+main.gw.split(',')[0]);
+  const pub=(main&&main.dns||'').split(',').filter(x=>/^(8\.8\.|8\.8\.4\.|1\.1\.1\.|1\.0\.0\.|9\.9\.9\.)/.test(x));
+  if(pub.length&&d.partOfDomain)add('warn',`DNS públicos en un equipo de dominio (${pub.join(', ')})`,'Con DNS públicos no resolverá los nombres internos ni encontrará el dominio. Suele ser una configuración manual del usuario.','Set-DnsClientServerAddress -InterfaceAlias "'+(main.name||'Wi-Fi')+'" -ResetServerAddresses');
+  if(main)OK.push(`${main.name}: ${main.ip}${main.speed?' a '+main.speed:''}`);
+ }
+ if(d.dnsOk===false)add('crit','El DNS no resuelve','No resuelve login.microsoftonline.com, así que no funcionará casi nada en la nube.','ipconfig /flushdns; Resolve-DnsName login.microsoftonline.com');
+ if(d.m365===false&&d.web===false)add('crit','Sin salida a internet','No llega ni a Microsoft 365 ni a la web por el puerto 443. Revisa proxy, cortafuegos o la conexión.','netsh winhttp show proxy');
+ else if(d.m365===false)add('crit','No llega a Microsoft 365','Hay internet pero el inicio de sesión de Microsoft está bloqueado: proxy o cortafuegos.','Test-NetConnection login.microsoftonline.com -Port 443');
+ else if(d.m365)OK.push('Llega a Microsoft 365');
+ if(d.skew!=null){const s=Math.abs(d.skew);
+  if(s>300)add('crit',`Hora desfasada ${Math.round(s/60)} min`,'Con más de 5 minutos de diferencia falla Kerberos: no inicia sesión en el dominio ni en recursos de red.','w32tm /resync /force');
+  else if(s>60)add('warn',`Hora desfasada ${s} s`,'Aún no rompe nada, pero va camino de dar fallos de autenticación.','w32tm /resync /force');
+  else OK.push('Hora sincronizada')}
+ // Identidad
+ if(d.DomainJoined==='YES'&&d.AzureAdJoined==='NO'&&d.AzureAdPrt==='NO')add('warn','Sin unión híbrida a Entra ID ni PRT','El equipo está en el dominio pero no en Entra ID: el inicio de sesión único en Microsoft 365 puede pedir la contraseña una y otra vez, y el acceso condicional puede bloquearlo.','dsregcmd /status');
+ else if(d.AzureAdJoined==='YES'&&d.AzureAdPrt==='NO')add('crit','Unido a Entra ID pero sin token (PRT)','Le pedirá credenciales en todo y Teams/Outlook pueden no conectar. Suele arreglarse bloqueando (Win+L) y entrando con contraseña, no con PIN.','dsregcmd /refreshprt');
+ else if(d.AzureAdPrt==='YES')OK.push('Sesión de Entra ID correcta');
+ // Office y apps
+ (d.ost||[]).forEach(o=>{if(o.gb>=47)add('crit',`Buzón local de Outlook de ${o.gb} GB`,'El límite por defecto del .ost es 50 GB: cuando lo alcanza, Outlook deja de sincronizar. Reduce la ventana de sincronización o archiva.','outlook.exe /cleanviews');else if(o.gb>=35)add('warn',`Buzón local de Outlook de ${o.gb} GB`,'Se acerca al límite de 50 GB del .ost y hace a Outlook lento. Reduce «Mantener sin conexión» a 6 o 12 meses.');});
+ if(d.teamsMB>1500)add('warn',`Caché de Teams de ${(d.teamsMB/1024).toFixed(1)} GB`,'Una caché tan grande suele provocar cuelgues, chats que no cargan y notificaciones que fallan.','Stop-Process -Name ms-teams -Force -ErrorAction SilentlyContinue; Remove-Item "$env:LOCALAPPDATA\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\*" -Recurse -Force');
+ if(d.onedrive===false)add('warn','OneDrive no se está ejecutando','Sus documentos y escritorio pueden no estar sincronizándose.','Start-Process "$env:LOCALAPPDATA\\Microsoft\\OneDrive\\OneDrive.exe"');
+ if(d.spooler&&d.spooler!=='Running')add('crit','Servicio de impresión parado','No podrá imprimir hasta que se arranque la cola de impresión.','Restart-Service Spooler -Force');
+ else if(d.spooler)OK.push('Cola de impresión activa');
+ const rank={crit:0,warn:1};F.sort((a,b)=>rank[a.s]-rank[b.s]);
+ const nc=F.filter(f=>f.s==='crit').length,nw=F.length-nc;
+ const score=Math.max(0,Math.min(100,100-nc*22-nw*7));
+ return {F,OK,nc,nw,score};
+};
+
+const note=(d,r)=>{
+ const L=[`Radiografía de ${d.pc} (${d.user}) · ${fmtDate(d.t)}`,`${d.os} ${d.disp||''} (${d.build}) · ${d.model} · S/N ${d.serial||'-'}`,`Salud: ${r.score}/100 · ${r.nc} crítico(s), ${r.nw} aviso(s)`,''];
+ if(r.F.length){L.push('Hallazgos:');r.F.forEach(f=>L.push(`- [${f.s==='crit'?'CRÍTICO':'AVISO'}] ${f.t}`))}else L.push('Sin hallazgos: el equipo está sano.');
+ L.push('','Correcto: '+r.OK.join(' · '),'','Acción realizada: ','Verificación: ');
+ return L.join('\n');
+};
+
+const ring=(score)=>{const R=52,C=2*Math.PI*R;const col=score>=80?'var(--ok)':score>=50?'var(--warn)':'var(--crit)';
+ return `<div class="ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle class="bgc" cx="60" cy="60" r="${R}"/><circle class="fg" id="fg" cx="60" cy="60" r="${R}" stroke="${col}" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-to="${C*(1-score/100)}"/></svg><div><strong>${score}</strong><span>de 100</span></div></div>`};
+
+const render=(d,isSample)=>{
+ const r=analyze(d);
+ const verdict=r.nc?`${r.nc} problema${r.nc>1?'s':''} serio${r.nc>1?'s':''} que explican las quejas`:r.nw?`Funciona, pero tiene ${r.nw} cosa${r.nw>1?'s':''} que vigilar`:'Equipo sano';
+ const nt=note(d,r);
+ const pct=(a,b)=>Math.max(0,Math.min(100,100-a/b*100)).toFixed(0);
+ $('rep').innerHTML=`
+ ${isSample?'<p class="sample">Datos de ejemplo inventados para que veas cómo queda.</p>':''}
+ <section class="hero">${ring(r.score)}<div><h2>${esc(verdict)}</h2><p class="who"><b>${esc(d.pc)}</b> · ${esc(d.user)} · ${esc(fmtDate(d.t))}</p>
+  <div class="pills">${r.nc?`<span class="pill p-crit"><i></i>${r.nc} crítico${r.nc>1?'s':''}</span>`:''}${r.nw?`<span class="pill p-warn"><i></i>${r.nw} aviso${r.nw>1?'s':''}</span>`:''}<span class="pill p-ok"><i></i>${r.OK.length} correcto${r.OK.length!==1?'s':''}</span></div></div></section>
+ <div class="cols">
+  <section><h3 class="h3">Qué le pasa y cómo arreglarlo</h3><div class="finds">
+   ${r.F.map((f,i)=>`<div class="fd ${f.s}"><div class="hd"><span class="tag">${f.s==='crit'?'Crítico':'Aviso'}</span><b>${esc(f.t)}</b></div><p>${esc(f.why)}</p>${f.fix?`<div class="fix"><code>${esc(f.fix)}</code><button class="cp" type="button" data-f="${i}">Copiar</button></div>`:''}</div>`).join('')||'<div class="fd ok"><div class="hd"><span class="tag">Todo bien</span><b>No se ha encontrado ningún problema</b></div><p>Si el usuario sigue con el fallo, probablemente esté en la aplicación concreta o en el servidor, no en el equipo.</p></div>'}
+   <div class="fd ok"><div class="hd"><span class="tag">Correcto</span><b>Lo que está bien</b></div><div class="oks">${r.OK.map(o=>`<span>${esc(o)}</span>`).join('')}</div></div>
+  </div></section>
+  <aside style="display:grid;gap:20px">
+   <div class="spec"><h4>Equipo</h4><dl>
+    <dt>Nombre</dt><dd>${esc(d.pc)}</dd><dt>Modelo</dt><dd>${esc(d.model)}</dd><dt>N.º de serie</dt><dd class="mono">${esc(d.serial||'-')}</dd>
+    <dt>Sistema</dt><dd>${esc((d.os||'').replace('Microsoft ',''))} ${esc(d.disp||'')}</dd><dt>Compilación</dt><dd class="mono">${esc(d.build)}</dd>
+    <dt>Dominio</dt><dd>${esc(d.domain)}</dd><dt>Entra ID</dt><dd>${esc(d.AzureAdJoined||'-')} · PRT ${esc(d.AzureAdPrt||'-')}</dd>
+    <dt>Office</dt><dd class="mono">${esc(d.office||'-')}</dd><dt>Impresora</dt><dd>${esc(d.defPrinter||'-')}</dd></dl>
+    <h4>Recursos</h4>
+    <dl><dt>Disco C</dt><dd>${esc(d.diskFreeGB)} de ${esc(d.diskGB)} GB libres</dd></dl><div class="bar"><i style="width:${pct(d.diskFreeGB,d.diskGB)}%"></i></div>
+    <dl style="margin-top:10px"><dt>Memoria</dt><dd>${esc(d.ramFreeGB)} de ${esc(d.ramGB)} GB libres</dd></dl><div class="bar"><i style="width:${pct(d.ramFreeGB,d.ramGB)}%"></i></div>
+    <h4>Red</h4><dl>${(d.net||[]).map(n=>`<dt>${esc(n.name)}</dt><dd class="mono">${esc(n.ip)}/${esc(n.pre)}</dd><dt>Enlace / DNS</dt><dd class="mono">${esc(n.gw||'-')} · ${esc(n.dns||'-')}</dd>`).join('')||'<dt>Red</dt><dd>Sin conexión</dd>'}</dl>
+    <h4>Lo que más memoria usa</h4><dl>${(d.topMem||[]).map(p=>{const m=p.match(/^(.*) (\d+ MB)$/)||[0,p,''];return `<dt>${esc(m[1])}</dt><dd class="mono">${esc(m[2])}</dd>`}).join('')}</dl>
+   </div>
+   <div class="note"><h3 class="h3">Nota para el ticket</h3><pre id="nt">${esc(nt)}</pre><button class="btn dark" id="cpNote" type="button">Copiar nota</button></div>
+  </aside>
+ </div>`;
+ $('rep').classList.add('on');
+ $('rep').querySelectorAll('.cp[data-f]').forEach(b=>b.addEventListener('click',()=>copy(r.F[+b.dataset.f].fix,b)));
+ $('cpNote').addEventListener('click',e=>copy(nt,e.currentTarget));
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const fg=$('fg');if(fg)fg.style.strokeDashoffset=fg.dataset.to}));
+ $('rep').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+};
+
+/* Historial */
+let hist=st.get('hist',[]);if(!Array.isArray(hist))hist=[];
+const hb=$('histBtn');const updHist=()=>{hb.hidden=!hist.length;hb.textContent=`Historial (${hist.length})`};updHist();
+hb.addEventListener('click',()=>{
+ $('rep').innerHTML=`<section><h3 class="h3">Últimas radiografías</h3><div class="hist">${hist.map((h,i)=>{const r=analyze(h);return `<button type="button" data-h="${i}"><span><b>${esc(h.pc)}</b> · ${esc(h.user)}</span><small>${esc(fmtDate(h.t))} · ${r.score}/100</small></button>`}).join('')}</div></section>`;
+ $('rep').classList.add('on');
+ $('rep').querySelectorAll('[data-h]').forEach(b=>b.addEventListener('click',()=>render(hist[+b.dataset.h])));
+});
+
+/* Pegar */
+const msg=$('msg');
+const say=(t,bad)=>{msg.hidden=!t;msg.textContent=t||'';msg.classList.toggle('bad',!!bad)};
+$('paste').addEventListener('input',e=>{
+ const v=e.target.value.trim();if(!v){say('');return}
+ const i=v.indexOf('SGDIAG1');
+ if(i<0){say('Esto no parece el resultado del diagnóstico. Vuelve a ejecutarlo y pega lo que copia.',true);return}
+ let d;try{d=JSON.parse(v.slice(i+7))}catch(err){say('El texto pegado está incompleto. Vuelve a pegarlo entero.',true);return}
+ if(d.net&&!Array.isArray(d.net))d.net=[d.net];if(d.ost&&!Array.isArray(d.ost))d.ost=[d.ost];
+ ['printers','errTop','topMem'].forEach(k=>{if(d[k]&&!Array.isArray(d[k]))d[k]=[d[k]]});
+ say('');e.target.value='';
+ hist=[d,...hist.filter(h=>!(h.pc===d.pc&&h.t===d.t))].slice(0,15);st.set('hist',hist);updHist();
+ render(d);
+});
+$('demo').addEventListener('click',()=>render(SAMPLE,true));
+}
+</script>
+</body>
+</html>
